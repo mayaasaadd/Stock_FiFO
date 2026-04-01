@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FIFO Audit Pro | Precision Logic</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --primary: #0f172a; 
+            --accent: #6366f1;
+            --bg: #f8fafc; 
+            --glass-bg: rgba(255, 255, 255, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.4);
+            --border: #e2e8f0; 
+            --danger: #ef4444; 
+            --success: #10b981; 
+            --warning: #f59e0b;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+        }
+
+        * { box-sizing: border-box; transition: all 0.2s ease; }
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            background: radial-gradient(circle at top left, #f1f5f9 0%, #e2e8f0 100%);
+            color: var(--text-main); 
+            padding: 40px; 
+            margin: 0; 
+            line-height: 1.5;
+            min-height: 100vh;
+        }
+        
+        .container { max-width: 1400px; margin: auto; }
+
+        .brand-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 40px; padding: 0 10px; }
+        .brand-title h1 { margin: 0; font-size: 1.4rem; font-weight: 800; letter-spacing: -0.5px; color: var(--primary); text-transform: uppercase; }
+        .brand-title p { margin: 0; color: var(--text-muted); font-size: 0.8rem; font-weight: 600; }
+
+        .glass {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
+        }
+
+        .card { padding: 32px; border-radius: 24px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+        .input-group { 
+            background: rgba(255,255,255,0.4); 
+            padding: 20px; 
+            border-radius: 16px; 
+            border: 1px dashed var(--border); 
+            text-align: center; 
+        }
+        
+        label { display: block; font-size: 0.65rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px; letter-spacing: 0.05em; }
+        select, input { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid var(--border); font-family: inherit; background: white; font-size: 0.85rem; }
+        
+        .dashboard { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-bottom: 30px; }
+        .dash-card { padding: 24px 16px; border-radius: 20px; position: relative; overflow: hidden; text-align: center; }
+        .dash-card::before { content: ''; position: absolute; left: 0; top: 25%; height: 50%; width: 3px; border-radius: 0 4px 4px 0; background: var(--border); }
+        .dash-card.highlight-danger::before { background: var(--danger); }
+        .dash-card.highlight-warning::before { background: var(--warning); }
+        .dash-card.highlight-accent::before { background: var(--accent); }
+        
+        .dash-label { font-size: 0.6rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.05em; margin-bottom: 8px; }
+        .dash-val { font-size: 1.3rem; font-weight: 800; color: var(--primary); }
+
+        .sku-block { border-radius: 20px; margin-bottom: 32px; overflow: hidden; }
+        .sku-header { 
+            background: rgba(15, 23, 42, 0.03); 
+            padding: 20px 24px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+        }
+        .sku-info { font-size: 0.9rem; font-weight: 700; color: var(--primary); }
+        .sku-category { font-size: 0.7rem; color: var(--accent); text-transform: uppercase; display: block; margin-top: 4px; }
+        
+        .sku-summary-pills { display: flex; gap: 8px; }
+        .pill { padding: 6px 12px; border-radius: 8px; font-size: 0.7rem; font-weight: 700; background: white; border: 1px solid var(--border); color: var(--text-main); }
+
+        table { width: 100%; border-collapse: collapse; background: rgba(255,255,255,0.2); }
+        th { background: rgba(0,0,0,0.02); text-align: left; padding: 14px 24px; font-size: 0.6rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; border-bottom: 1px solid var(--border); }
+        td { padding: 14px 24px; font-size: 0.75rem; border-bottom: 1px solid rgba(0,0,0,0.03); }
+        .val-red { color: var(--danger); font-weight: 700; }
+        .sn-ref { color: var(--text-muted); font-family: monospace; font-size: 0.7rem; }
+
+        .status-badge { padding: 4px 10px; border-radius: 6px; font-size: 0.6rem; font-weight: 800; letter-spacing: 0.02em; white-space: nowrap; }
+        .st-non { background: #fee2e2; color: #991b1b; }
+        .st-slow { background: #fef3c7; color: #92400e; }
+        .st-active { background: #dcfce7; color: #166534; }
+
+        .btn-group { display: flex; gap: 10px; }
+        .btn { border: none; padding: 12px 20px; border-radius: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; font-size: 0.8rem; text-transform: uppercase; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-success { background: white; color: var(--primary); border: 1px solid var(--border); }
+        .btn-pdf { background: var(--accent); color: white; }
+        
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container" id="main-content">
+    <header class="brand-header no-print">
+        <div class="brand-title">
+            <h1>FIFO Audit Pro</h1>
+            <p>Risk Exposure Analysis</p>
+        </div>
+        <div id="action-btns-top" class="hidden">
+            <div class="btn-group">
+                <button class="btn btn-pdf" onclick="window.print()">Export Report</button>
+                <button class="btn btn-success" onclick="exportToExcel()">Excel Export</button>
+                <button class="btn btn-primary" onclick="location.reload()">Reset</button>
+            </div>
+        </div>
+    </header>
+
+    <div id="step-1" class="card glass">
+        <div style="margin-bottom: 24px; border-bottom: 1px solid var(--border); padding-bottom: 16px;">
+            <h2 style="margin:0; font-size: 1rem; color: var(--text-muted);">SYSTEM CONFIGURATION</h2>
+        </div>
+        <div class="grid">
+            <div class="input-group"><label>Purchase Data</label><input type="file" id="p-file"></div>
+            <div class="input-group"><label>Stock Snapshot</label><input type="file" id="s-file"></div>
+        </div>
+        <div id="mapping-area" class="hidden">
+            <div class="grid" id="selectors" style="margin-top:24px;"></div>
+            <button class="btn btn-primary" style="width: 100%; margin-top: 30px; height: 50px; justify-content: center;" onclick="executeLogic()">Analyze Inventory Risk</button>
+        </div>
+    </div>
+
+    <div id="step-2" class="hidden">
+        <div class="dashboard">
+            <div class="dash-card glass highlight-danger"><div class="dash-label">Non-Moving (Pcs)</div><div id="tot-non-pcs" class="dash-val">0</div></div>
+            <div class="dash-card glass highlight-danger"><div class="dash-label">Non-Moving Value</div><div id="tot-non-val" class="dash-val">$0.00</div></div>
+            <div class="dash-card glass highlight-warning"><div class="dash-label">Slow-Moving (Pcs)</div><div id="tot-slow-pcs" class="dash-val">0</div></div>
+            <div class="dash-card glass highlight-warning"><div class="dash-label">Slow-Moving Value</div><div id="tot-slow-val" class="dash-val">$0.00</div></div>
+            <div class="dash-card glass highlight-accent"><div class="dash-label">Combined Aged Risk</div><div id="tot-combined" class="dash-val" style="color:var(--accent)">$0.00</div></div>
+        </div>
+        <div id="output-report"></div>
+    </div>
+</div>
+
+<script>
+    let pData = [], sData = [], finalExportList = [];
+    const fields = [
+        { id: 'SKU', label: 'SKU', src: 'p' }, { id: 'Category', label: 'Prod Category', src: 'p' },
+        { id: 'Bill', label: 'Bill #', src: 'p' }, { id: 'SNRef', label: 'S&N Bill Ref', src: 'p' },
+        { id: 'Date', label: 'Bill Date', src: 'p' }, { id: 'Desc', label: 'Description', src: 'p' },
+        { id: 'Price', label: 'Unit Price', src: 'p' }, { id: 'UOM', label: 'UOM (P)', src: 'p' },
+        { id: 'Qty', label: 'Qty (P)', src: 'p' }, { id: 'SSKU', label: 'SKU (S)', src: 's' },
+        { id: 'SQty', label: 'Qty (S)', src: 's' }, { id: 'SUOM', label: 'UOM (S)', src: 's' }
+    ];
+
+    document.getElementById('p-file').onchange = e => loadFile(e, 'p');
+    document.getElementById('s-file').onchange = e => loadFile(e, 's');
+
+    function loadFile(e, type) {
+        const reader = new FileReader();
+        reader.onload = evt => {
+            const wb = XLSX.read(evt.target.result, {type: 'binary', cellDates: true});
+            const json = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+            if (type === 'p') pData = json; else sData = json;
+            if (pData.length && sData.length) setupMapping();
+        };
+        reader.readAsBinaryString(e.target.files[0]);
+    }
+
+    function setupMapping() {
+        document.getElementById('mapping-area').classList.remove('hidden');
+        const ph = Object.keys(pData[0]), sh = Object.keys(sData[0]);
+        document.getElementById('selectors').innerHTML = fields.map(f => `
+            <div><label>${f.label}</label><select id="map-${f.id}">${(f.src==='p'?ph:sh).map(h=>`<option value="${h}">${h}</option>`).join('')}</select></div>
+        `).join('');
+    }
+
+    function extractNum(v) { 
+        if(typeof v === 'number') return v;
+        const m = String(v).match(/(\d+(\.\d+)?)/);
+        return m ? parseFloat(m[0]) : 1;
+    }
+
+    function executeLogic() {
+        const m = {};
+        fields.forEach(f => m[f.id] = document.getElementById(`map-${f.id}`).value);
+        const report = {};
+        const now = new Date();
+        finalExportList = [];
+
+        pData.forEach(row => {
+            const sku = String(row[m.SKU]).trim();
+            if (!sku || sku === "undefined") return;
+            if (!report[sku]) report[sku] = { invoices: [], returnsAbs: 0, stockUnits: 0, desc: row[m.Desc] || "N/A", category: row[m.Category] || "General", totalPurchUnits: 0 };
+            
+            const uom = extractNum(row[m.UOM]);
+            const qty = parseFloat(row[m.Qty]) || 0;
+            const normQty = qty * uom;
+
+            if (normQty < 0) report[sku].returnsAbs += Math.abs(normQty);
+            else {
+                report[sku].invoices.push({ 
+                    bill: row[m.Bill], 
+                    snRef: row[m.SNRef] || "N/A",
+                    date: new Date(row[m.Date]), 
+                    qty: normQty, 
+                    price: parseFloat(row[m.Price]) || 0 
+                });
+                report[sku].totalPurchUnits += normQty;
+            }
+        });
+
+        sData.forEach(row => {
+            const sku = String(row[m.SSKU]).trim();
+            if (report[sku]) {
+                const sQty = parseFloat(row[m.SQty]) || 0;
+                const sUom = extractNum(row[m.SUOM]);
+                report[sku].stockUnits += (sQty * sUom);
+            }
+        });
+
+        let html = "", gSlow = 0, gNon = 0;
+        let tNonPcs = 0, tSlowPcs = 0;
+
+        Object.keys(report).forEach(sku => {
+            const item = report[sku];
+            let pool = item.stockUnits + item.returnsAbs; 
+            item.invoices.sort((a, b) => a.date - b.date); 
+            let skuRows = "", skuSlowVal = 0, skuNonVal = 0, skuTotalVal = 0;
+
+            item.invoices.forEach(inv => {
+                const consumed = Math.min(inv.qty, pool);
+                pool -= consumed;
+                const remaining = Math.max(0, inv.qty - consumed);
+                const soldQty = inv.qty - remaining;
+                const remPercent = inv.qty > 0 ? Math.round((remaining / inv.qty) * 100) : 0;
+                const lineVal = Math.round(remaining * inv.price * 100) / 100;
+                skuTotalVal += lineVal;
+
+                const months = (now.getFullYear() - inv.date.getFullYear()) * 12 + (now.getMonth() - inv.date.getMonth());
+                let badge = '<span class="status-badge st-active">ACTIVE</span>';
+                let statusX = "Active";
+
+                if (remaining > 0) {
+                    if (remPercent === 100 && months > 4) {
+                        badge = '<span class="status-badge st-non">NON-MOVING</span>';
+                        skuNonVal += lineVal; tNonPcs += remaining; statusX = "Non-Moving";
+                    } else if (remPercent >= 50 && months > 4) {
+                        badge = '<span class="status-badge st-slow">SLOW-MOVING</span>';
+                        skuSlowVal += lineVal; tSlowPcs += remaining; statusX = "Slow-Moving";
+                    } else {
+                        statusX = "In Stock";
+                    }
+                } else {
+                    statusX = "Fully Consumed";
+                }
+
+                // EXACT HTML TABLE MATCH FOR EXCEL OUTPUT + REQUESTED EXTRAS
+                finalExportList.push({ 
+                    "Product ID": sku,
+                    "Category": item.category,
+                    "Description": item.desc,
+                    "Bill Date": inv.date.toLocaleDateString(), 
+                    "Bill #": inv.bill, 
+                    "S&N Bill Ref": inv.snRef,
+                    "Status": statusX, 
+                    "Purchased (Pcs)": inv.qty, 
+                    "Remaining (Pcs)": remaining, 
+                    "Sold (Pcs)": soldQty,
+                    "Remaining %": remPercent + "%", 
+                    "Unit Price": inv.price, 
+                    "Total Value": lineVal,
+                    "Total Product Purchasing Units": item.totalPurchUnits
+                });
+                
+                skuRows += `<tr>
+                    <td>${inv.date.toLocaleDateString()}</td>
+                    <td>${inv.bill}<br><span class="sn-ref">REF: ${inv.snRef}</span></td>
+                    <td>${badge}</td>
+                    <td>${inv.qty.toLocaleString()}</td>
+                    <td class="val-red">${remaining.toLocaleString()}</td>
+                    <td>${remPercent}%</td>
+                    <td>$${inv.price.toFixed(2)}</td>
+                    <td style="font-weight:700">$${lineVal.toLocaleString()}</td>
+                </tr>`;
+            });
+
+            gSlow += skuSlowVal; gNon += skuNonVal;
+            html += `<div class="sku-block glass">
+                <div class="sku-header">
+                    <div class="sku-info">
+                        ${sku} — ${item.desc}
+                        <span class="sku-category">Category: ${item.category}</span>
+                    </div>
+                    <div class="sku-summary-pills">
+                        <div class="pill">Slow: $${skuSlowVal.toLocaleString()}</div>
+                        <div class="pill">Non: $${skuNonVal.toLocaleString()}</div>
+                        <div class="pill" style="font-weight:800">Total: $${skuTotalVal.toLocaleString()}</div>
+                    </div>
+                </div>
+                <table><thead><tr>
+                    <th>Date</th><th>Bill / SN Ref</th><th>Status</th><th>Purchased</th><th>Remaining</th><th>Remaining %</th><th> Unit Price</th><th>Value</th>
+                </tr></thead><tbody>${skuRows}</tbody></table>
+            </div>`;
+        });
+
+        document.getElementById('tot-non-pcs').innerText = tNonPcs.toLocaleString();
+        document.getElementById('tot-non-val').innerText = "$" + gNon.toLocaleString(undefined, {minimumFractionDigits:2});
+        document.getElementById('tot-slow-pcs').innerText = tSlowPcs.toLocaleString();
+        document.getElementById('tot-slow-val').innerText = "$" + gSlow.toLocaleString(undefined, {minimumFractionDigits:2});
+        document.getElementById('tot-combined').innerText = "$" + (gSlow + gNon).toLocaleString(undefined, {minimumFractionDigits:2});
+        
+        document.getElementById('step-1').classList.add('hidden');
+        document.getElementById('step-2').classList.remove('hidden');
+        document.getElementById('action-btns-top').classList.remove('hidden');
+        document.getElementById('output-report').innerHTML = html;
+    }
+
+    function exportToExcel() {
+        const wb = XLSX.utils.book_new();
+        
+        // Prepare Summary Dashboard Data
+        const summaryRows = [
+            ["EXECUTIVE INVENTORY AUDIT SUMMARY"],
+            ["Generated:", new Date().toLocaleString()],
+            [""],
+            ["METRIC", "VALUE"],
+            ["Non-Moving Quantity (Pcs)", document.getElementById('tot-non-pcs').innerText],
+            ["Non-Moving Value", document.getElementById('tot-non-val').innerText],
+            ["Slow-Moving Quantity (Pcs)", document.getElementById('tot-slow-pcs').innerText],
+            ["Slow-Moving Value", document.getElementById('tot-slow-val').innerText],
+            ["TOTAL COMBINED RISK", document.getElementById('tot-combined').innerText]
+        ];
+
+        const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
+        const wsDetail = XLSX.utils.json_to_sheet(finalExportList);
+
+        XLSX.utils.book_append_sheet(wb, wsSummary, "Dashboard_Summary");
+        XLSX.utils.book_append_sheet(wb, wsDetail, "Audit_Details");
+
+        XLSX.writeFile(wb, `FIFO_Precision_Audit_Report.xlsx`);
+    }
+</script>
+</body>
+</html>
